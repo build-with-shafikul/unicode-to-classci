@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>ইউনিকোড → বিজয় ক্লাসিক</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    /* আউটপুট বক্সে SutonnyMJ ইনস্টল থাকলে বাংলা দেখাবে, না থাকলে ইংরেজি অক্ষরের মতো দেখাবে (স্বাভাবিক) */
+    .bijoy { font-family: "SutonnyMJ", ui-monospace, Menlo, Consolas, monospace; font-size: 18px; }
+  </style>
+</head>
+<body class="min-h-screen bg-slate-50 text-slate-800">
+  <main class="mx-auto max-w-5xl px-4 py-8">
+
+    <header class="mb-6">
+      <h1 class="text-2xl font-bold tracking-tight sm:text-3xl">ইউনিকোড → বিজয় ক্লাসিক</h1>
+      <p class="mt-1 text-sm text-slate-500">
+        ইউনিকোড বাংলা লিখুন বা <span class="font-medium">.txt</span> ফাইল দিন। বাংলা অংশ SutonnyMJ, ইংরেজি অংশ Times New Roman।
+      </p>
+    </header>
+
+    <div class="grid gap-5 md:grid-cols-2">
+
+      <!-- ইনপুট -->
+      <section class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+        <h2 class="mb-3 text-sm font-semibold text-slate-700">ইনপুট (ইউনিকোড বাংলা)</h2>
+
+        <textarea id="input" rows="14"
+          class="w-full resize-y rounded-xl border border-slate-300 p-3 text-base outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200"
+          placeholder="এখানে টেক্সট পেস্ট করুন…"></textarea>
+
+        <label class="mt-3 block text-sm font-medium text-slate-600">অথবা ফাইল বেছে নিন</label>
+        <input id="file" type="file" accept=".txt,text/plain"
+          class="mt-1 block w-full cursor-pointer rounded-xl border border-slate-300 bg-slate-50 text-sm
+                 file:mr-3 file:cursor-pointer file:rounded-l-xl file:border-0 file:bg-slate-200 file:px-4 file:py-2 file:text-sm file:font-medium hover:file:bg-slate-300" />
+
+        <div class="mt-4 flex gap-2">
+          <button id="convertBtn"
+            class="flex-1 rounded-xl bg-indigo-600 px-4 py-2.5 font-semibold text-white shadow-sm hover:bg-indigo-700 disabled:opacity-50">
+            কনভার্ট করুন
+          </button>
+          <button id="clearBtn"
+            class="rounded-xl border border-slate-300 px-4 py-2.5 font-medium text-slate-600 hover:bg-slate-100">
+            মুছুন
+          </button>
+        </div>
+      </section>
+
+      <!-- আউটপুট -->
+      <section class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+        <h2 class="mb-3 text-sm font-semibold text-slate-700">আউটপুট (বিজয় ক্লাসিক)</h2>
+
+        <textarea id="output" rows="14" readonly
+          class="bijoy w-full resize-y rounded-xl border border-slate-300 bg-slate-50 p-3 outline-none"
+          placeholder="কনভার্ট করা টেক্সট এখানে আসবে…"></textarea>
+
+        <div class="mt-4 flex gap-2">
+          <button id="copyBtn" disabled
+            class="rounded-xl border border-slate-300 px-4 py-2.5 font-medium text-slate-700 hover:bg-slate-100 disabled:opacity-50">
+            কপি
+          </button>
+          <button id="docxBtn" disabled
+            class="flex-1 rounded-xl bg-emerald-600 px-4 py-2.5 font-semibold text-white shadow-sm hover:bg-emerald-700 disabled:opacity-50">
+            Word (.docx) ডাউনলোড
+          </button>
+        </div>
+        <p class="mt-3 text-xs text-slate-500">
+          আউটপুট বক্সে বাংলা না দেখিয়ে ইংরেজি অক্ষরের মতো দেখালে চিন্তার কিছু নেই, ওটাই বিজয় কোড।
+          SutonnyMJ ফন্ট থাকা ডিভাইসে .docx খুললে বাংলা দেখাবে।
+        </p>
+      </section>
+    </div>
+
+    <!-- স্ট্যাটাস / সতর্কতা -->
+    <p id="status" class="mt-5 hidden rounded-xl px-4 py-3 text-sm"></p>
+    <div id="missing" class="mt-3 hidden rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900"></div>
+
+    <footer class="mt-10 text-center text-xs text-slate-400">
+      বিজয় গ্লিফ টেবিল সব ফন্টে মিলিয়ে দেখা হয়নি। অমিল পেলে সংশ্লিষ্ট যুক্তবর্ণ জানান।
+    </footer>
+  </main>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+  const input = $("input"), output = $("output"), fileEl = $("file");
+  const convertBtn = $("convertBtn"), docxBtn = $("docxBtn"), copyBtn = $("copyBtn"), clearBtn = $("clearBtn");
+  const statusEl = $("status"), missingEl = $("missing");
+  let baseName = "";   // আপলোড করা ফাইলের নাম (ডাউনলোডের নামের জন্য)
+
+  function setStatus(msg, kind) {
+    if (!msg) { statusEl.classList.add("hidden"); return; }
+    statusEl.textContent = msg;
+    statusEl.className = "mt-5 rounded-xl px-4 py-3 text-sm " +
+      (kind === "error" ? "bg-red-50 text-red-700 border border-red-200"
+       : kind === "ok" ? "bg-emerald-50 text-emerald-800 border border-emerald-200"
+       : "bg-slate-100 text-slate-600");
+  }
+
+  function showMissing(list) {
+    if (!list || !list.length) { missingEl.classList.add("hidden"); missingEl.textContent = ""; return; }
+    missingEl.textContent = "এই যুক্তবর্ণগুলোর গ্লিফ টেবিলে নেই, হসন্ত (&) দিয়ে বসানো হয়েছে: " +
+      list.map(m => m.unicode).join(", ");
+    missingEl.classList.remove("hidden");
+  }
+
+  async function post(url, body) {
+    const res = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    if (!res.ok) {
+      let detail = "কিছু একটা সমস্যা হয়েছে।";
+      try { const j = await res.json(); if (j.detail) detail = typeof j.detail === "string" ? j.detail : JSON.stringify(j.detail); } catch (_) {}
+      throw new Error(detail);
+    }
+    return res;
+  }
+
+  async function convert() {
+    const text = input.value;
+    if (!text.trim()) { setStatus("আগে কিছু টেক্সট লিখুন বা ফাইল দিন।", "error"); return; }
+    convertBtn.disabled = true; convertBtn.textContent = "কনভার্ট হচ্ছে…";
+    try {
+      const res = await post("/api/convert", { text });
+      const data = await res.json();
+      output.value = data.output;
+      docxBtn.disabled = false; copyBtn.disabled = false;
+      showMissing(data.missing);
+      setStatus("কনভার্ট সম্পন্ন।", "ok");
+    } catch (e) {
+      setStatus(e.message, "error");
+    } finally {
+      convertBtn.disabled = false; convertBtn.textContent = "কনভার্ট করুন";
+    }
+  }
+
+  async function downloadDocx() {
+    docxBtn.disabled = true; const old = docxBtn.textContent; docxBtn.textContent = "তৈরি হচ্ছে…";
+    try {
+      const res = await post("/api/docx", { text: input.value, filename: baseName });
+      const blob = await res.blob();
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = (baseName || "bijoy") + "_bijoy.docx";
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+      setStatus("Word ফাইল ডাউনলোড শুরু হয়েছে।", "ok");
+    } catch (e) {
+      setStatus(e.message, "error");
+    } finally {
+      docxBtn.disabled = false; docxBtn.textContent = old;
+    }
+  }
+
+  async function copyOutput() {
+    try {
+      await navigator.clipboard.writeText(output.value);
+    } catch (_) {
+      output.select(); document.execCommand("copy");
+    }
+    setStatus("কপি হয়েছে।", "ok");
+  }
+
+  fileEl.addEventListener("change", async () => {
+    const f = fileEl.files[0];
+    if (!f) return;
+    baseName = f.name.replace(/\.[^.]*$/, "").replace(/[^A-Za-z0-9_-]+/g, "");
+    input.value = (await f.text()).replace(/^\uFEFF/, "");
+    setStatus(`"${f.name}" লোড হয়েছে।`, "info");
+    convert();                          // ফাইল দিলেই সরাসরি কনভার্ট
+  });
+
+  clearBtn.addEventListener("click", () => {
+    input.value = ""; output.value = ""; fileEl.value = ""; baseName = "";
+    docxBtn.disabled = true; copyBtn.disabled = true;
+    showMissing([]); setStatus("");
+  });
+
+  convertBtn.addEventListener("click", convert);
+  docxBtn.addEventListener("click", downloadDocx);
+  copyBtn.addEventListener("click", copyOutput);
+</script>
+</body>
+</html>
