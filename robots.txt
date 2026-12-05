@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://unicode-to-classci.vercel.app/sitemap.xml
