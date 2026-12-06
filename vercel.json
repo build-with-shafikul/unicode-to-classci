@@ -2,7 +2,15 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "functions": {
     "main.py": {
-      "includeFiles": ["index.html", "images/**", "robots.txt", "sitemap.xml"]
+      "includeFiles": [
+        "index.html",
+        "txt_to_bijoy_docx.py",
+        "robots.txt",
+        "sitemap.xml",
+        "images/unicode-to-classic.ico",
+        "images/unicode-to-classic.svg",
+        "images/unicode-to-classci.png"
+      ]
     }
   }
 }
