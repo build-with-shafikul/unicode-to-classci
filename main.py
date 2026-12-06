@@ -16,7 +16,7 @@ import threading
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException
-from fastapi.responses import HTMLResponse, Response
+from fastapi.responses import FileResponse, HTMLResponse, Response
 from pydantic import BaseModel
 
 import txt_to_bijoy_docx as conv
@@ -76,6 +76,54 @@ def _safe_name(name: str | None) -> str:
 @app.get("/", response_class=HTMLResponse)
 def home():
     return HTMLResponse((BASE_DIR / "index.html").read_text(encoding="utf-8"))
+
+
+# --------------------------------------------------------------------------- static / SEO
+STATIC_FILES = {
+    "/favicon.ico": ("images/unicode-to-classic.ico", "image/x-icon"),
+    "/unicode-to-classic.ico": ("images/unicode-to-classic.ico", "image/x-icon"),
+    "/unicode-to-classic.svg": ("images/unicode-to-classic.svg", "image/svg+xml"),
+    "/unicode-to-classci.png": ("images/unicode-to-classci.png", "image/png"),
+    "/robots.txt": ("robots.txt", "text/plain; charset=utf-8"),
+    "/sitemap.xml": ("sitemap.xml", "application/xml; charset=utf-8"),
+}
+
+
+def _serve(relpath: str, media_type: str):
+    path = BASE_DIR / relpath
+    if not path.is_file():
+        raise HTTPException(status_code=404, detail="Not found")
+    return FileResponse(path, media_type=media_type)
+
+
+@app.get("/favicon.ico", include_in_schema=False)
+def favicon():
+    return _serve(*STATIC_FILES["/favicon.ico"])
+
+
+@app.get("/unicode-to-classic.ico", include_in_schema=False)
+def icon_ico():
+    return _serve(*STATIC_FILES["/unicode-to-classic.ico"])
+
+
+@app.get("/unicode-to-classic.svg", include_in_schema=False)
+def icon_svg():
+    return _serve(*STATIC_FILES["/unicode-to-classic.svg"])
+
+
+@app.get("/unicode-to-classci.png", include_in_schema=False)
+def icon_png():
+    return _serve(*STATIC_FILES["/unicode-to-classci.png"])
+
+
+@app.get("/robots.txt", include_in_schema=False)
+def robots():
+    return _serve(*STATIC_FILES["/robots.txt"])
+
+
+@app.get("/sitemap.xml", include_in_schema=False)
+def sitemap():
+    return _serve(*STATIC_FILES["/sitemap.xml"])
 
 
 @app.post("/api/convert")

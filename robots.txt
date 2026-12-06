@@ -1,4 +1,8 @@
 User-agent: *
 Allow: /
 
+# Crawl-delay for slower bots (optional)
+User-agent: AhrefsBot
+Crawl-delay: 10
+
 Sitemap: https://unicode-to-classci.vercel.app/sitemap.xml
